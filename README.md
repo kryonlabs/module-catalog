@@ -1,0 +1,31 @@
+# Ziran Modules
+
+The live module catalog for [ziran-lang.org/modules](https://ziran-lang.org/modules).
+Built from TSX with the current Ziran web target, using the C HTTP, MUI, UI
+and Markdown modules. Follows the system theme. The module sidebar and detail
+pane scroll independently.
+
+Reads public Gitea data at runtime, without credentials or bundled catalog data:
+
+- `https://git.waozi.xyz/api/v1/orgs/ziran/repos` (paginated), then each active
+  repository's `raw/zx-package.json`. Only actual module manifests enter the catalog.
+- Selected modules' `raw/README.md`, native and service descriptor paths.
+- `commits/{default_branch}/status` for current CI evidence, including the exact
+  commit and run links. Empty status collections mean unknown, never passing.
+- The numbered `api/packages/ziran/generic/zx-index/{generation}/latest.json`
+  registry, discovered by exponential and binary search, followed by immutable
+  per-module version manifests. Package entries link to their actual `.zx` files.
+
+Platform declarations are displayed separately from local module builds and CI.
+No local build evidence is inferred from a descriptor or published package.
+Request failures remain visible; no offline/static substitute catalog is used.
+Gitea must allow CORS from `https://ziran-lang.org` and localhost for development.
+
+From the SDK root after restoring this app's dependencies with `ziran install`:
+
+    ./ziran check apps/kryon/modules/app.tsx
+    EMCC=/mnt/storage/emsdk/upstream/emscripten/emcc ./ziran build apps/kryon/modules/app.tsx --target web -o apps/kryon/modules/build/index
+
+The flat `build/` contains final web artifacts. The website owner deploys these
+verbatim at `/modules/`, with `index.html` as the entry. No iframe or wrapper is
+required. Sources here do not change Gitea repositories, package releases or pins.

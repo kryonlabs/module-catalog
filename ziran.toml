@@ -1,0 +1,10 @@
+[app]
+id = "modules"
+source = "app.tsx"
+ui = true
+
+[dependencies]
+"ziran/http" = "latest"
+"ziran/mui" = "latest"
+"ziran/text" = "latest"
+"ziran/ui" = "latest"

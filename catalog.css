@@ -1,0 +1,236 @@
+.catalog {
+  background: var(--mui-background);
+  color: var(--mui-text);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+  width: 100%;
+  font-family: system-ui, sans-serif;
+}
+.catalog header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--mui-divider);
+}
+.catalog h1 {
+  font-size: 20px;
+  margin: 0;
+}
+.catalog .brand {
+  color: var(--mui-text);
+  font-size: 22px;
+  font-weight: 700;
+  margin-right: 24px;
+  text-decoration: none;
+}
+.catalog .count {
+  color: var(--mui-text-secondary);
+  flex: 1;
+}
+.catalog .notice {
+  padding: 10px 28px;
+  color: var(--mui-text-secondary);
+  font-size: 13px;
+  border-bottom: 1px solid var(--mui-divider);
+  overflow-wrap: anywhere;
+}
+.catalog .columns {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.catalog aside {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--mui-surface);
+  border-right: 1px solid var(--mui-divider);
+  min-height: 0;
+}
+.catalog aside label {
+  padding: 22px 20px 8px;
+  font-size: 13px;
+  color: var(--mui-text-secondary);
+}
+.catalog input {
+  margin: 0 16px 16px;
+  padding: 10px;
+  border: 1px solid var(--mui-outline);
+  background: var(--mui-background);
+  color: var(--mui-text);
+  border-radius: 6px;
+  min-width: 0;
+}
+.catalog nav {
+  overflow: auto;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.catalog .module-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px;
+}
+.catalog .module-link {
+  background: transparent;
+  color: var(--mui-text);
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 12px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  font: inherit;
+}
+.catalog .module-link small {
+  color: var(--mui-text-secondary);
+  font-size: 11px;
+}
+.catalog .module-link:hover {
+  background: var(--mui-hover);
+}
+.catalog .module-link.selected {
+  background: var(--mui-selected);
+  color: var(--mui-on-selected);
+}
+.catalog .module-link.selected small {
+  color: inherit;
+}
+.catalog .org-link {
+  font-size: 12px;
+  padding: 16px;
+}
+.catalog .content {
+  flex: 1 1 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  min-width: 0;
+  padding: 36px 44px 64px;
+}
+.catalog article {
+  max-width: 980px;
+  overflow-wrap: anywhere;
+}
+.catalog h2 {
+  font-size: 40px;
+  letter-spacing: -1px;
+  margin: 6px 0 12px;
+}
+.catalog .eyebrow {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: var(--mui-text-secondary);
+  margin: 0;
+}
+.catalog .description {
+  font-size: 19px;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+.catalog section {
+  margin-top: 32px;
+  border-top: 1px solid var(--mui-divider);
+  padding-top: 22px;
+}
+.catalog h3 {
+  font-size: 20px;
+  margin: 0 0 16px;
+}
+.catalog h4 {
+  font-size: 14px;
+}
+.catalog a {
+  color: var(--mui-primary-main);
+  overflow-wrap: anywhere;
+}
+.catalog p {
+  line-height: 1.55;
+}
+.catalog .muted {
+  color: var(--mui-text-secondary);
+  font-size: 13px;
+}
+.catalog .table-scroll {
+  overflow-x: auto;
+}
+.catalog table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.catalog th,
+.catalog td {
+  text-align: left;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--mui-divider);
+  vertical-align: top;
+}
+.catalog th {
+  color: var(--mui-text-secondary);
+  font-weight: 500;
+}
+.catalog td code {
+  overflow-wrap: anywhere;
+}
+.catalog pre {
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 16px;
+  border-radius: 6px;
+  background: var(--mui-surface);
+}
+.catalog li {
+  margin-bottom: 8px;
+}
+.catalog li a {
+  margin-left: 10px;
+}
+.catalog .version {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.catalog .errors {
+  border-left: 3px solid var(--mui-error-main);
+  padding: 4px 16px;
+  margin-top: 20px;
+}
+.catalog .empty {
+  padding: 24px 0;
+}
+@media (max-width: 700px) {
+  .catalog header {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+  .catalog .brand {
+    margin-right: 4px;
+  }
+  .catalog aside {
+    width: 150px;
+  }
+  .catalog aside label {
+    padding-left: 12px;
+  }
+  .catalog input {
+    margin-left: 8px;
+    margin-right: 8px;
+    font-size: 12px;
+  }
+  .catalog .content {
+    padding: 24px 16px 48px;
+  }
+  .catalog h2 {
+    font-size: 30px;
+  }
+  .catalog .description {
+    font-size: 16px;
+  }
+}
