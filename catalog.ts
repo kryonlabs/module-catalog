@@ -1,5 +1,7 @@
 import { parseJson, signal } from "ziran";
 import { start, poll, cancel } from "ziran/http/text";
+import { open } from "ziran/sqlite/sqlite";
+import type { Database } from "ziran/sqlite/sqlite";
 
 export const GITEA = "https://git.waozi.xyz";
 const API = GITEA + "/api/v1";
@@ -43,6 +45,33 @@ let upper = 0;
 let generation = 1;
 let repoPage = 1;
 let failures = 0;
+const cache = open("kryon-modules-gitea");
+let cacheReady = false;
+let clearCache = false;
+
+function prepareCache(database: Database) {
+  if (!cacheReady) {
+    database.exec(
+      "CREATE TABLE IF NOT EXISTS response (url TEXT NOT NULL UNIQUE, body TEXT NOT NULL);" +
+        "CREATE TRIGGER IF NOT EXISTS limit_responses AFTER INSERT ON response " +
+        "BEGIN DELETE FROM response WHERE rowid <= new.rowid - 128; END;"
+    );
+    cacheReady = true;
+  }
+  if (clearCache) {
+    database.exec("DELETE FROM response");
+    clearCache = false;
+  }
+}
+
+function remember(database: Database | null, url: string, body: string) {
+  if (database !== null && body.length <= 65536) {
+    database.run("INSERT OR REPLACE INTO response (url, body) VALUES (?, ?)", [
+      url,
+      body
+    ]);
+  }
+}
 
 export function record(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -118,7 +147,12 @@ function readIndex(version: number) {
   queue(REGISTRY + "zx-index/" + version + "/latest.json", "index", "", version);
 }
 
-function indexResponse(request: Request, code: number, body: string) {
+function indexResponse(
+  request: Request,
+  code: number,
+  body: string,
+  database: Database | null
+) {
   if (code === 200) {
     const index = record(decode(body));
     if (index.generation !== request.version || index.format !== 1 || !index.packages) {
@@ -126,6 +160,7 @@ function indexResponse(request: Request, code: number, body: string) {
       status.value = "Invalid package registry index; latest versions are unknown.";
       return;
     }
+    remember(database, request.url, body);
     lower = request.version;
     pointers = record(index.packages);
     if (upper === 0) {
@@ -157,9 +192,14 @@ function indexResponse(request: Request, code: number, body: string) {
   changed();
 }
 
-function response(request: Request, code: number, body: string) {
+function response(
+  request: Request,
+  code: number,
+  body: string,
+  database: Database | null = null
+) {
   if (request.kind === "index") {
-    indexResponse(request, code, body);
+    indexResponse(request, code, body, database);
     return;
   }
   if (request.kind === "repos") {
@@ -266,6 +306,7 @@ function response(request: Request, code: number, body: string) {
       if (text(data.commit) !== text(record(pointers[item.name]).commit)) {
         item.errors.push("Package manifest does not match registry version.");
       } else {
+        remember(database, request.url, body);
         item.release = data;
       }
     }
@@ -273,13 +314,17 @@ function response(request: Request, code: number, body: string) {
   changed();
 }
 
-export function refresh() {
+function cancelRequests() {
   for (let index = 0; index < active.length; index++) {
     cancel(active[index].id);
   }
   waiting = [];
   waitingIndex = 0;
   active = [];
+}
+
+function reload() {
+  cancelRequests();
   modules.value = [];
   pointers = {};
   indexReady = false;
@@ -293,7 +338,38 @@ export function refresh() {
   readIndex(1);
 }
 
+export function refresh() {
+  clearCache = true;
+  reload();
+}
+
 export function advance(): boolean {
+  if (!busy.value && waitingIndex === waiting.length) {
+    return false;
+  }
+  try {
+    if (!cache.ready()) {
+      const error = cache.error();
+      if (error !== "") {
+        throw error;
+      }
+      status.value = "Opening the Gitea SQLite cache…";
+      return false;
+    }
+    if (!cacheReady) {
+      status.value = "Reading public repositories and package registry…";
+    }
+    prepareCache(cache);
+    return advanceRequests(cache);
+  } catch (error) {
+    cancelRequests();
+    busy.value = false;
+    status.value = "Could not load the Gitea catalog: " + String(error);
+    return true;
+  }
+}
+
+function advanceRequests(database: Database): boolean {
   let didChange = false;
   const remaining: Request[] = [];
   for (let index = 0; index < active.length; index++) {
@@ -305,7 +381,7 @@ export function advance(): boolean {
     }
     didChange = true;
     if (result.state === "done") {
-      response(request, result.status, result.body);
+      response(request, result.status, result.body, database);
     } else {
       failures += 1;
       const message = result.state === "error" ? result.error : "Request cancelled";
@@ -321,6 +397,18 @@ export function advance(): boolean {
   while (waitingIndex < waiting.length && active.length < 4) {
     const request = waiting[waitingIndex];
     waitingIndex += 1;
+    // Numbered registry generations and commit-addressed manifests are immutable.
+    // Missing generations and all branch-relative data must still be read live.
+    if (request.kind === "index" || request.kind === "release") {
+      const rows = database.query("SELECT body FROM response WHERE url = ?", [
+        request.url
+      ]);
+      if (rows.length > 0) {
+        response(request, 200, text(rows[0].body));
+        didChange = true;
+        continue;
+      }
+    }
     const result = start({
       url: request.url,
       method: "GET",
@@ -360,4 +448,4 @@ export function releaseLabel(item: Module): string {
   return commit === "" ? "No package in current registry index" : commit;
 }
 
-refresh();
+reload();
