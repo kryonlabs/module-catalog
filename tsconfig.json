@@ -8,7 +8,9 @@
     "noEmit": true,
     "types": [],
     "lib": ["ES2022"],
-    "paths": {"ziran/*": ["./modules/ziran/*.zx.d.ts", "./modules/ziran/*"]}
+    "paths": {
+      "ziran/*": ["../../../modules/*"]
+    }
   },
   "include": ["*.ts", "*.tsx", "../../../types/ziran-core.d.ts"],
   "exclude": ["modules", "build"]
