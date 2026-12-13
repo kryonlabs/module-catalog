@@ -8,9 +8,10 @@ import "ziran/mui/surfaces.css";
 import { systemTheme } from "ziran/mui/system";
 import { MarkdownLineView } from "ziran/ui/markdown";
 import { markdownLines } from "ziran/text/markdown";
-import { equalIgnoringCase } from "ziran/text/ascii";
 import {
   GITEA,
+  moduleNamed,
+  searchKey,
   modules,
   status,
   busy,
@@ -33,10 +34,9 @@ const selected = signal("");
 function current(): Module | null {
   revision.value;
   const all = modules.value;
-  for (let index = 0; index < all.length; index++) {
-    if (all[index].name === selected.value) {
-      return all[index];
-    }
+  const item = moduleNamed(selected.value);
+  if (item !== null) {
+    return item;
   }
   return all.length > 0 ? all[0] : null;
 }
@@ -56,15 +56,10 @@ function Navigation(): Element {
   const rows: Element[] = [];
   const all = modules.value;
   const active = current();
-  const search = query.value;
+  const search = searchKey(query.value);
   for (let index = 0; index < all.length; index++) {
     const item = all[index];
-    const value = item.name + " " + item.description;
-    let matches = search === "";
-    for (let offset = 0; offset <= value.length - search.length && !matches; offset++) {
-      matches = equalIgnoringCase(value.slice(offset, offset + search.length), search);
-    }
-    if (!matches) {
+    if (search !== "" && !item.searchText.includes(search)) {
       continue;
     }
     rows.push(

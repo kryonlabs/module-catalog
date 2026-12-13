@@ -10,6 +10,7 @@ const REGISTRY = GITEA + "/api/packages/ziran/generic/";
 export interface Module {
   name: string;
   description: string;
+  searchText: string;
   url: string;
   branch: string;
   manifest: Record<string, unknown>;
@@ -96,14 +97,22 @@ function queue(url: string, kind: string, name = "", version = 0) {
   waiting.push({ id: -1, url: url, kind: kind, name: name, version: version });
 }
 
-function moduleNamed(name: string): Module | null {
-  const all = modules.value;
-  for (let index = 0; index < all.length; index++) {
-    if (all[index].name === name) {
-      return all[index];
-    }
+let byName: Record<string, Module> = {};
+
+export function moduleNamed(name: string): Module | null {
+  return byName[":" + name] ?? null;
+}
+
+// Use the same ASCII case rules as the catalog's original substring search.
+// Prepare each manifest once instead of slicing every candidate on every frame.
+export function searchKey(value: string): string {
+  let result = "";
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    result +=
+      code >= 65 && code <= 90 ? String.fromCharCode(code + 32) : value.charAt(i);
   }
-  return null;
+  return result;
 }
 
 function raw(name: string, path: string, branch: string): string {
@@ -248,6 +257,7 @@ function response(
     const item: Module = {
       name: text(repo.name),
       description: text(repo.description),
+      searchText: searchKey(text(repo.name) + " " + text(repo.description)),
       url: text(repo.html_url),
       branch: text(repo.default_branch),
       manifest: manifest,
@@ -272,6 +282,7 @@ function response(
     if (!inserted) {
       all.push(item);
     }
+    byName[":" + item.name] = item;
     modules.value = all;
     queue(
       API + "/repos/ziran/" + item.name + "/commits/" + item.branch + "/status",
@@ -325,6 +336,7 @@ function cancelRequests() {
 
 function reload() {
   cancelRequests();
+  byName = {};
   modules.value = [];
   pointers = {};
   indexReady = false;
