@@ -1,6 +1,8 @@
 # Ziran Modules
 
-The live module catalog for [ziran-lang.org/modules](https://ziran-lang.org/modules).
+A browser app for browsing live Ziran package versions, build status and ZX
+downloads. The [Ziran website’s module inventory](https://ziran-lang.org/modules)
+documents SDK coverage and links to pinned source revisions.
 Built from TSX with the current Ziran web target, using the C HTTP, SQLite,
 MUI, UI and Markdown modules. Follows the system theme. The module sidebar
 and detail pane scroll independently.
@@ -32,6 +34,6 @@ From the SDK root after restoring this app's dependencies with `ziran install`:
     ./ziran check apps/kryon/modules/app.tsx
     EMCC=/mnt/storage/emsdk/upstream/emscripten/emcc ./ziran build apps/kryon/modules/app.tsx --target web -o apps/kryon/modules/build/index
 
-The flat `build/` contains final web artifacts. The website owner deploys these
-verbatim at `/modules/`, with `index.html` as the entry. No iframe or wrapper is
-required. Sources here do not change Gitea repositories, package releases or pins.
+The flat `build/` contains final web artifacts, with `index.html` as the entry.
+The SDK’s `tests/benchmarks/kryon/run modules` command uses these artifacts to
+benchmark catalog startup and filtering against live Gitea data.
