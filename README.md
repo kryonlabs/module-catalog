@@ -31,8 +31,8 @@ Gitea must allow CORS from `https://ziran-lang.org` and localhost for developmen
 
 From the SDK root after restoring this app's dependencies with `ziran install`:
 
-    ./ziran check apps/kryon/modules/app.tsx
-    EMCC=/mnt/storage/emsdk/upstream/emscripten/emcc ./ziran build apps/kryon/modules/app.tsx --target web -o apps/kryon/modules/build/index
+    ./ziran check ../kryon/modules/app.tsx
+    EMCC=/mnt/storage/emsdk/upstream/emscripten/emcc ./ziran build ../kryon/modules/app.tsx --target web -o ../kryon/modules/build/index
 
 The flat `build/` contains final web artifacts, with `index.html` as the entry.
 The SDK’s `tests/benchmarks/kryon/run modules` command uses these artifacts to
