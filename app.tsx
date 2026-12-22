@@ -5,6 +5,7 @@ import "ziran/mui/foundation.css";
 import "ziran/mui/typography.css";
 import "ziran/mui/controls.css";
 import "ziran/mui/surfaces.css";
+import { Snackbar } from "ziran/mui/snackbar";
 import { systemTheme } from "ziran/mui/system";
 import { MarkdownLineView } from "ziran/ui/markdown";
 import { markdownLines } from "ziran/text/markdown";
@@ -13,7 +14,7 @@ import {
   moduleNamed,
   searchKey,
   modules,
-  status,
+  problem,
   busy,
   revision,
   advance,
@@ -82,7 +83,7 @@ function Navigation(): Element {
   }
   return (
     <div className="module-list">
-      {rows.length > 0 ? rows : <p>No matching modules.</p>}
+      {rows.length > 0 ? rows : search !== "" ? <p>No matching modules.</p> : ""}
     </div>
   );
 }
@@ -319,9 +320,7 @@ function Detail(): Element {
     return (
       <div className="empty">
         <h2>Explore Ziran modules</h2>
-        <p>
-          Reading the public Gitea organization. Network and API failures appear above.
-        </p>
+        <p>Package versions, build status and downloads for every Ziran module.</p>
       </div>
     );
   }
@@ -331,16 +330,6 @@ function Detail(): Element {
       <h2>{item.name}</h2>
       <p className="description">{item.description}</p>
       <a href={item.url}>View repository ↗</a>
-      {item.loading > 0 ? <p className="muted">Loading module evidence…</p> : ""}
-      {item.errors.length > 0 ? (
-        <div className="errors" role="alert">
-          {item.errors.map((message) => (
-            <p key={message}>{message}</p>
-          ))}
-        </div>
-      ) : (
-        ""
-      )}
       <section>
         <h3>Platform support</h3>
         <Platforms item={item} />
@@ -374,14 +363,14 @@ function Detail(): Element {
           <p>No service descriptor declared.</p>
         )}
       </section>
-      <section>
-        <h3>README</h3>
-        {item.readme !== "" ? (
+      {item.readme !== "" ? (
+        <section>
+          <h3>README</h3>
           <ContinuousReadme value={item.readme} />
-        ) : (
-          <p>README not loaded.</p>
-        )}
-      </section>
+        </section>
+      ) : (
+        ""
+      )}
     </article>
   );
 }
@@ -403,9 +392,6 @@ function App(): Element {
           Refresh
         </button>
       </header>
-      <div className="notice" role="status">
-        {status.value}
-      </div>
       <div className="columns">
         <aside>
           <label htmlFor="search">Find a module</label>
@@ -427,6 +413,18 @@ function App(): Element {
           {Detail()}
         </div>
       </div>
+      <Snackbar
+        id="catalog-problem"
+        open={() => problem.value !== ""}
+        message={() => problem.value}
+        autoHideDuration={0}
+        closeLabel="Close"
+        action={() => "Refresh"}
+        onAction={refresh}
+        onClose={() => {
+          problem.value = "";
+        }}
+      />
     </main>
   );
 }

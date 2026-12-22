@@ -26,7 +26,7 @@ reads them again from Gitea.
 
 Platform declarations are displayed separately from local module builds and CI.
 No local build evidence is inferred from a descriptor or published package.
-Request failures remain visible; no offline/static substitute catalog is used.
+Request failures appear in a toast with a Refresh action; no offline/static substitute catalog is used.
 Gitea must allow CORS from `https://ziran-lang.org` and localhost for development.
 
 From the SDK root after restoring this app's dependencies with `ziran install`:

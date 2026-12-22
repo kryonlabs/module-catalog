@@ -19,8 +19,6 @@ export interface Module {
   service: Record<string, unknown>;
   ci: Record<string, unknown>;
   release: Record<string, unknown>;
-  errors: string[];
-  loading: number;
   detailed: boolean;
 }
 
@@ -33,7 +31,7 @@ interface Request {
 }
 
 export const modules = signal<Module[]>([]);
-export const status = signal("Connecting to Gitea…");
+export const problem = signal("");
 export const busy = signal(false);
 export const revision = signal(0);
 let waiting: Request[] = [];
@@ -43,9 +41,7 @@ let pointers: Record<string, unknown> = {};
 let indexReady = false;
 let lower = 0;
 let upper = 0;
-let generation = 1;
 let repoPage = 1;
-let failures = 0;
 const cache = open("kryon-modules-gitea");
 let cacheReady = false;
 let clearCache = false;
@@ -89,6 +85,10 @@ function decode(body: string): unknown {
   return result.ok ? result.value : null;
 }
 
+function failed(item: Module, message: string) {
+  problem.value = item.name + " — " + message;
+}
+
 function changed() {
   revision.value += 1;
 }
@@ -123,7 +123,6 @@ function packageRelease(item: Module) {
   const pointer = record(pointers[item.name]);
   const commit = text(pointer.commit);
   if (commit !== "") {
-    item.loading += 1;
     queue(REGISTRY + item.name + "/" + commit + "/manifest.json", "release", item.name);
   }
 }
@@ -133,7 +132,6 @@ export function select(item: Module) {
     return;
   }
   item.detailed = true;
-  item.loading += 1;
   queue(raw(item.name, "README.md", item.branch), "readme", item.name);
   const hosts = record(item.manifest.hosts);
   const kinds = ["native", "service"];
@@ -141,7 +139,6 @@ export function select(item: Module) {
     const kind = kinds[index];
     const path = text(hosts[kind]);
     if (path !== "") {
-      item.loading += 1;
       queue(raw(item.name, path, item.branch), kind, item.name);
     }
   }
@@ -152,7 +149,6 @@ export function select(item: Module) {
 }
 
 function readIndex(version: number) {
-  generation = version;
   queue(REGISTRY + "zx-index/" + version + "/latest.json", "index", "", version);
 }
 
@@ -165,8 +161,7 @@ function indexResponse(
   if (code === 200) {
     const index = record(decode(body));
     if (index.generation !== request.version || index.format !== 1 || !index.packages) {
-      failures += 1;
-      status.value = "Invalid package registry index; latest versions are unknown.";
+      problem.value = "Invalid package registry index; latest versions are unknown.";
       return;
     }
     remember(database, request.url, body);
@@ -179,8 +174,7 @@ function indexResponse(
   } else if (code === 404) {
     upper = request.version;
   } else {
-    failures += 1;
-    status.value =
+    problem.value =
       "Package registry request failed (HTTP " +
       code +
       "); latest versions are unknown.";
@@ -191,7 +185,6 @@ function indexResponse(
     return;
   }
   indexReady = true;
-  generation = lower;
   const all = modules.value;
   for (let index = 0; index < all.length; index++) {
     if (all[index].detailed) {
@@ -214,8 +207,7 @@ function response(
   if (request.kind === "repos") {
     const list = decode(body);
     if (code !== 200 || !Array.isArray(list)) {
-      failures += 1;
-      status.value = "Could not read Gitea repositories (HTTP " + code + ").";
+      problem.value = "Could not read Gitea repositories (HTTP " + code + ").";
       return;
     }
     for (let index = 0; index < list.length; index++) {
@@ -245,8 +237,7 @@ function response(
       manifest.format !== 1 ||
       text(manifest.name) !== "ziran/" + text(repo.name)
     ) {
-      failures += 1;
-      status.value =
+      problem.value =
         "Could not inspect " +
         text(repo.name) +
         " package manifest (HTTP " +
@@ -266,8 +257,6 @@ function response(
       service: {},
       ci: {},
       release: {},
-      errors: [],
-      loading: 1,
       detailed: false
     };
     const all: Module[] = [];
@@ -295,10 +284,12 @@ function response(
   if (item === null) {
     return;
   }
-  item.loading -= 1;
+  // A module without a README or a published package is not a problem.
+  if (code === 404) {
+    return;
+  }
   if (code !== 200) {
-    item.errors.push(request.kind + ": HTTP " + code);
-    changed();
+    failed(item, request.kind + ": HTTP " + code);
     return;
   }
   if (request.kind === "readme") {
@@ -306,7 +297,7 @@ function response(
   } else {
     const data = record(decode(body));
     if (Object.keys(data).length === 0) {
-      item.errors.push(request.kind + ": invalid JSON response");
+      failed(item, request.kind + ": invalid JSON response");
     } else if (request.kind === "native") {
       item.native = data;
     } else if (request.kind === "service") {
@@ -315,7 +306,7 @@ function response(
       item.ci = data;
     } else if (request.kind === "release") {
       if (text(data.commit) !== text(record(pointers[item.name]).commit)) {
-        item.errors.push("Package manifest does not match registry version.");
+        failed(item, "Package manifest does not match registry version.");
       } else {
         remember(database, request.url, body);
         item.release = data;
@@ -343,8 +334,7 @@ function reload() {
   lower = 0;
   upper = 0;
   repoPage = 1;
-  failures = 0;
-  status.value = "Reading public repositories and package registry…";
+  problem.value = "";
   busy.value = true;
   queue(API + "/orgs/ziran/repos?limit=50&page=1", "repos");
   readIndex(1);
@@ -365,18 +355,14 @@ export function advance(): boolean {
       if (error !== "") {
         throw error;
       }
-      status.value = "Opening the Gitea SQLite cache…";
       return false;
-    }
-    if (!cacheReady) {
-      status.value = "Reading public repositories and package registry…";
     }
     prepareCache(cache);
     return advanceRequests(cache);
   } catch (error) {
     cancelRequests();
     busy.value = false;
-    status.value = "Could not load the Gitea catalog: " + String(error);
+    problem.value = "Could not load the Gitea catalog: " + String(error);
     return true;
   }
 }
@@ -395,14 +381,8 @@ function advanceRequests(database: Database): boolean {
     if (result.state === "done") {
       response(request, result.status, result.body, database);
     } else {
-      failures += 1;
       const message = result.state === "error" ? result.error : "Request cancelled";
-      const item = moduleNamed(request.name);
-      if (item !== null) {
-        item.loading -= 1;
-        item.errors.push(request.kind + ": " + message);
-      }
-      status.value = "Request failed: " + request.url + " — " + message;
+      problem.value = "Request failed: " + request.url + " — " + message;
     }
   }
   active = remaining;
@@ -434,14 +414,10 @@ function advanceRequests(database: Database): boolean {
       active.push(request);
     } else {
       response(request, 0, "");
-      failures += 1;
-      status.value = "Could not start request: " + request.url;
+      problem.value = "Could not start request: " + request.url;
     }
   }
   busy.value = waitingIndex < waiting.length || active.length > 0;
-  if (!busy.value && failures === 0) {
-    status.value = "Live Gitea data · registry generation " + generation;
-  }
   return didChange;
 }
 
@@ -454,7 +430,7 @@ export function ciLabel(item: Module): string {
 
 export function releaseLabel(item: Module): string {
   if (!indexReady) {
-    return "Latest package unknown: registry not read yet";
+    return "Latest package unknown";
   }
   const commit = text(record(pointers[item.name]).commit);
   return commit === "" ? "No package in current registry index" : commit;

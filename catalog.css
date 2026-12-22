@@ -30,13 +30,6 @@
   color: var(--mui-text-secondary);
   flex: 1;
 }
-.catalog .notice {
-  padding: 10px 28px;
-  color: var(--mui-text-secondary);
-  font-size: 13px;
-  border-bottom: 1px solid var(--mui-divider);
-  overflow-wrap: anywhere;
-}
 .catalog .columns {
   display: flex;
   flex: 1 1 0;
@@ -196,11 +189,6 @@
 .catalog .version {
   overflow-wrap: anywhere;
   font-size: 13px;
-}
-.catalog .errors {
-  border-left: 3px solid var(--mui-error-main);
-  padding: 4px 16px;
-  margin-top: 20px;
 }
 .catalog .empty {
   padding: 24px 0;
