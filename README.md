@@ -29,10 +29,11 @@ No local build evidence is inferred from a descriptor or published package.
 Request failures appear in a toast with a Refresh action; no offline/static substitute catalog is used.
 Gitea must allow CORS from `https://ziran-lang.org` and localhost for development.
 
-From the SDK root after restoring this app's dependencies with `ziran install`:
+From the SDK root with Emscripten activated, run
 
-    ./ziran check ../kryon/modules/app.tsx
-    EMCC=/mnt/storage/emsdk/upstream/emscripten/emcc ./ziran build ../kryon/modules/app.tsx --target web -o ../kryon/modules/build/index
+    (cd ../../kryon/modules && ../../ziran/ziran/ziran install)
+    ./ziran check ../../kryon/modules/app.tsx
+    EMCC="$(command -v emcc)" ./ziran build ../../kryon/modules/app.tsx --target web -o ../../kryon/modules/build/index
 
 The flat `build/` contains final web artifacts, with `index.html` as the entry.
 The SDK’s `tests/benchmarks/kryon/run modules` command uses these artifacts to
