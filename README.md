@@ -1,7 +1,7 @@
 # Ziran Modules
 
 A browser app for browsing live Ziran package versions, build status and ZX
-downloads. The [Ziran website’s module inventory](https://ziran-lang.org/modules)
+downloads. The [Ziran website’s module inventory](https://ziran.run/modules)
 documents SDK coverage and links to pinned source revisions.
 Built from TSX with the current Ziran web target, using the C HTTP, SQLite,
 MUI, UI and Markdown modules. Follows the system theme. The module sidebar
@@ -27,7 +27,7 @@ reads them again from Gitea.
 Platform declarations are displayed separately from local module builds and CI.
 No local build evidence is inferred from a descriptor or published package.
 Request failures appear in a toast with a Refresh action; no offline/static substitute catalog is used.
-Gitea must allow CORS from `https://ziran-lang.org` and localhost for development.
+Gitea must allow CORS from `https://ziran.run` and localhost for development.
 
 From the SDK root with Emscripten activated, run
 
