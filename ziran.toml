@@ -4,7 +4,7 @@ source = "app.tsx"
 ui = true
 
 [dependencies]
-"ziran/http" = "879989c07da52d60400b65dd09cb1f78df241e3d"
+"ziran/http" = "ce5a4f8c8344d70a9a652fa9d062209ba5127826"
 "ziran/mui" = "57e542b5a168d8cd38da2e539cf1cb1ef690e75d"
 "ziran/sqlite" = "0b64ec78f674b6884e3edea17a2760f368b5cd10"
 "ziran/text" = "b4b18e681b5e3b39352627aade4daae32b15e997"
